@@ -26,7 +26,10 @@ plot_trace_phylo_tree(
   inches_per_row = 0.2,
   row_thickness = 0.55,
   max_tree_width = 0.08,
-  show_legend = TRUE
+  show_legend = TRUE,
+  tip_label = c("patient_isolate", "patient"),
+  time_break_width = 14,
+  time_axis_title = "Time (days)"
 )
 ```
 
@@ -100,6 +103,19 @@ plot_trace_phylo_tree(
 
   Logical. Attach the figure's own legends (location, patient status,
   surveillance); `FALSE` selects the separate-legend path.
+
+- tip_label:
+
+  `"patient_isolate"` labels each tip "patient_id (isolate_id)";
+  `"patient"` labels it with the patient id alone.
+
+- time_break_width:
+
+  Spacing of the time-axis ticks, in days.
+
+- time_axis_title:
+
+  Title of the time axis.
 
 ## Value
 
