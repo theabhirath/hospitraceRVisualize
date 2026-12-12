@@ -22,7 +22,10 @@ plot_trace_phylo_tree(
   inches_per_row = 0.2,
   row_thickness = 0.55,
   max_tree_width = 0.08,
-  show_legend = TRUE
+  show_legend = TRUE,
+  tip_label = c("patient_isolate", "patient"),
+  time_break_width = 14,
+  time_axis_title = "Time (days)"
 )
 }
 \arguments{
@@ -64,6 +67,13 @@ lengths are scaled to fit.}
 
 \item{show_legend}{Logical. Attach the figure's own legends (location, patient
 status, surveillance); \code{FALSE} selects the separate-legend path.}
+
+\item{tip_label}{\code{"patient_isolate"} labels each tip "patient_id (isolate_id)";
+\code{"patient"} labels it with the patient id alone.}
+
+\item{time_break_width}{Spacing of the time-axis ticks, in days.}
+
+\item{time_axis_title}{Title of the time axis.}
 }
 \value{
 A ggplot object with the following attributes for consistent sizing:

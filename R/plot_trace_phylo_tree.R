@@ -28,6 +28,17 @@
 #'   lengths are scaled to fit.
 #' @param show_legend Logical. Attach the figure's own legends (location, patient
 #'   status, surveillance); `FALSE` selects the separate-legend path.
+#' @param tip_label `"patient_isolate"` labels each tip "patient_id (isolate_id)";
+#'   `"patient"` labels it with the patient id alone.
+#' @param time_break_width Spacing of the time-axis ticks, in days.
+#' @param time_axis_title Title of the time axis.
+#' @param tip_label_size Tip label size (ggplot mm units), or `NULL` to scale it
+#'   with the number of tips.
+#' @param surv_dot_size Surveillance marker size (ggplot mm units), or `NULL` to
+#'   scale it with the number of tips.
+#' @param label_char_width Width reserved per tip-label character, as a proportion
+#'   of the time range, between the tree and the trace. Raise it when the plot is
+#'   saved narrow, so the labels do not run into the traces.
 #'
 #' @return A ggplot object with the following attributes for consistent sizing:
 #'   \itemize{
@@ -79,8 +90,15 @@ plot_trace_phylo_tree <- function(
     inches_per_row = 0.2,
     row_thickness = 0.55,
     max_tree_width = 0.08,
-    show_legend = TRUE
+    show_legend = TRUE,
+    tip_label = c("patient_isolate", "patient"),
+    time_break_width = 14,
+    time_axis_title = "Time (days)",
+    tip_label_size = NULL,
+    surv_dot_size = NULL,
+    label_char_width = 0.004
 ) {
+    tip_label <- match.arg(tip_label)
     if (!is.null(cluster_filter)) {
         isolate_lookup <- isolate_lookup[
             isolate_lookup$cluster %in% cluster_filter,
@@ -131,12 +149,11 @@ plot_trace_phylo_tree <- function(
         length(tree_sub$edge.length) == 0
 
     tip_label_map <- setNames(
-        paste0(
-            isolate_patient_map[tree_sub$tip.label],
-            " (",
-            tree_sub$tip.label,
-            ")"
-        ),
+        if (tip_label == "patient") {
+            as.character(isolate_patient_map[tree_sub$tip.label])
+        } else {
+            paste0(isolate_patient_map[tree_sub$tip.label], " (", tree_sub$tip.label, ")")
+        },
         tree_sub$tip.label
     )
 
@@ -172,7 +189,7 @@ plot_trace_phylo_tree <- function(
     effective_tree_depth <- tree_depth * cladogram_scale
 
     # Heatmap starts after tree + gap + estimated label width + buffer.
-    estimated_label_width <- max(nchar(tip_label_map)) * time_range * 0.004
+    estimated_label_width <- max(nchar(tip_label_map)) * time_range * label_char_width
     heatmap_offset <- effective_tree_depth *
         1.1 +
         estimated_label_width +
@@ -206,18 +223,13 @@ plot_trace_phylo_tree <- function(
     observed_breaks <- sort(unique(as.numeric(as.matrix(trace_sub))))
     custom_breaks <- sort(unique(c(0, observed_breaks[observed_breaks > 0])))
 
+    # Location code k always takes trace_colors[k], so a plot that happens to
+    # lack some code keeps every other code's colour (and matches a shared
+    # legend). Codes beyond the palette are dropped, as before.
+    coded <- custom_breaks[custom_breaks > 0 & custom_breaks <= length(trace_colors)]
     color_map <- setNames(
-        c(
-            "transparent",
-            trace_colors[seq_len(min(
-                length(custom_breaks) - 1,
-                length(trace_colors)
-            ))]
-        ),
-        as.character(custom_breaks[seq_len(min(
-            length(custom_breaks),
-            length(trace_colors) + 1
-        ))])
+        c("transparent", trace_colors[coded]),
+        as.character(c(0, coded))
     )
 
     visible_patients <- unique(isolate_patient_map[keep_isolates])
@@ -307,8 +319,8 @@ plot_trace_phylo_tree <- function(
         empty_surv
     }
 
-    font_size <- max(1.5, min(3, 30 / sqrt(n_tips)))
-    dot_size <- max(0.5, min(2, 20 / sqrt(n_tips)))
+    font_size <- tip_label_size %||% max(1.5, min(3, 30 / sqrt(n_tips)))
+    dot_size <- surv_dot_size %||% max(0.5, min(2, 20 / sqrt(n_tips)))
 
     if (is_cladogram) {
         tree_plot$data$x <- tree_plot$data$x * cladogram_scale
@@ -327,9 +339,9 @@ plot_trace_phylo_tree <- function(
     })
 
     x_axis_breaks <- seq(
-        ceiling(min(time_points) / 14) * 14,
-        floor(max(time_points) / 14) * 14,
-        by = 14
+        ceiling(min(time_points) / time_break_width) * time_break_width,
+        floor(max(time_points) / time_break_width) * time_break_width,
+        by = time_break_width
     )
 
     # Dotted grid: dots at 7-day intervals across every row.
@@ -401,7 +413,7 @@ plot_trace_phylo_tree <- function(
             color = guide_legend(override.aes = list(label = "P"))
         ) +
         scale_x_continuous(
-            name = "Time (days)",
+            name = time_axis_title,
             breaks = time_to_x(x_axis_breaks),
             labels = x_axis_breaks
         ) +
